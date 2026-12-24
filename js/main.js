@@ -2,6 +2,8 @@
 import { mountLiar, cupSvg } from './liar/ui.js';
 import { mountDuo } from './duo.js';
 import { mountParty } from './party/ui.js';
+import { mountDuoOnline, mountPartyOnline } from './net/online-ui.js';
+import { ONLINE } from './net/adapters.js';
 import { esc, die, ls } from './core.js';
 import tienlen from './games/tienlen.js';
 import bacay from './games/bacay.js';
@@ -22,16 +24,16 @@ const LIAR_RULES = [
 
 const GAMES = [
   { id: 'xuc-xac-noi-doi', name: 'Xúc Xắc Nói Dối', line: 'Lắc cốc, úp xuống, đoán cả bàn có bao nhiêu mặt. Tố cao hay bắt nói dối?', who: '2–6 người · online theo phòng · có máy', rules: LIAR_RULES },
-  { id: 'that-hay-thach', party: 'party', name: 'Thật hay Thách', line: 'Rút lá Thật để trả lời, lá Thách để làm. Ba mức nhẹ, vừa, mạnh.', who: '2–12 người · chuyền tay một máy', rules: [
+  { id: 'that-hay-thach', party: 'party', name: 'Thật hay Thách', line: 'Rút lá Thật để trả lời, lá Thách để làm. Ba mức nhẹ, vừa, mạnh.', who: '2–12 người · chuyền tay hoặc online', rules: [
     'Nhập tên mọi người, chọn mức độ rồi chuyền máy theo lượt.',
     'Đến lượt ai thì người đó chọn Thật (trả lời thật lòng) hoặc Thách (làm theo lá bài).',
     'Mỗi lượt được đổi lá một lần. Không muốn làm thì bấm Bỏ qua, không ai bị ép.',
     'Có thể thêm lá của nhóm mình trong phần "Thêm lá của bạn".'] },
-  { id: 'bai-nhau', party: 'drink', name: 'Bài Nhậu', line: 'Luật mới, "chưa bao giờ", chỉ tay, đối đầu. Phạt bằng bia, nước ngọt hoặc hít đất.', who: '2–12 người · chuyền tay một máy', rules: [
+  { id: 'bai-nhau', party: 'drink', name: 'Bài Nhậu', line: 'Luật mới, "chưa bao giờ", chỉ tay, đối đầu. Phạt bằng bia, nước ngọt hoặc hít đất.', who: '2–12 người · chuyền tay hoặc online', rules: [
     'Chọn cách chịu phạt: bia rượu (chỉ khi mọi người đủ 18 tuổi), nước ngọt hoặc hít đất.',
     'Lần lượt rút bài và làm theo lá. Lá "Luật mới" giữ hiệu lực đến khi có luật mới.',
     'Uống có chừng mực, ai không muốn uống thì đổi cách phạt. Đã uống thì không lái xe.'] },
-  { id: 'bai-cap-doi', party: 'couple', name: 'Bài Cặp Đôi', line: 'Câu hỏi và thử thách cho hai người: ngọt ngào, sâu sắc, thân mật.', who: '2 người · một máy', rules: [
+  { id: 'bai-cap-doi', party: 'couple', name: 'Bài Cặp Đôi', line: 'Câu hỏi và thử thách cho hai người: ngọt ngào, sâu sắc, thân mật.', who: '2 người · một máy hoặc online', rules: [
     'Nhập tên hai bạn, chọn mức: Ngọt ngào, Sâu sắc hoặc Thân mật.',
     'Lần lượt chọn Thật hoặc Thách. Trả lời thật lòng, lắng nghe nhau.',
     'Lá nào một trong hai thấy không thoải mái thì bỏ qua.'] },
@@ -63,7 +65,7 @@ const GAMES = [
   { mod: bonlien, line: 'Thả quân theo cột, nối bốn trước.', rules: [
     'Khung 7 cột × 6 hàng. Bấm vào cột để thả quân, quân rơi xuống ô thấp nhất còn trống.',
     'Ai có 4 quân liền nhau theo hàng ngang, dọc hoặc chéo trước thì thắng. Đầy khung là hoà.'] },
-].map((g) => (g.mod ? { ...g, id: g.mod.id, name: g.mod.name, who: '2 người · chơi với máy hoặc chung một máy' } : g));
+].map((g) => (g.mod ? { ...g, id: g.mod.id, name: g.mod.name, who: ONLINE[g.mod.id] ? '2 người · với máy, chung máy hoặc online' : '2 người · chơi với máy hoặc chung một máy' } : g));
 
 const app = document.getElementById('app');
 const roomP = window.claude?.use ? window.claude.use('room').catch(() => null) : Promise.resolve(null);
@@ -85,16 +87,30 @@ function shell(g, extra = '') {
   return document.getElementById('stage');
 }
 
-function duo(g) {
-  const mode = ls.get('duo:mode') === 'hot' ? 'hot' : 'bot';
-  const stage = shell(g, `<div class="modes" role="group" aria-label="Chế độ chơi">
-    <button class="chip${mode === 'bot' ? ' on' : ''}" data-mode="bot" aria-pressed="${mode === 'bot'}">Chơi với máy</button>
-    <button class="chip${mode === 'hot' ? ' on' : ''}" data-mode="hot" aria-pressed="${mode === 'hot'}">2 người 1 máy</button></div>`);
+function modes(list, cur) {
+  return `<div class="modes" role="group" aria-label="Chế độ chơi">${list.map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" data-mode="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
+}
+function onMode(key, cur, again) {
   app.querySelector('.modes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mode]');
-    if (b && b.dataset.mode !== mode) { ls.set('duo:mode', b.dataset.mode); duo(g); }
+    if (b && b.dataset.mode !== cur) { ls.set(key, b.dataset.mode); again(); }
   });
-  current = mountDuo(stage, g.mod, { mode });
+}
+
+function duo(g) {
+  const online = ONLINE[g.id];
+  let mode = ls.get('duo:mode');
+  if (!['bot', 'hot', online && 'online'].includes(mode)) mode = 'bot';
+  const stage = shell(g, modes([['bot', 'Chơi với máy'], ['hot', '2 người 1 máy'], ...(online ? [['online', 'Online']] : [])], mode));
+  onMode('duo:mode', mode, () => duo(g));
+  current = mode === 'online' ? mountDuoOnline(stage, g.mod, online, roomP) : mountDuo(stage, g.mod, { mode });
+}
+
+function party(g) {
+  const mode = ls.get('party:mode') === 'online' ? 'online' : 'local';
+  const stage = shell(g, modes([['local', 'Chuyền tay một máy'], ['online', 'Online']], mode));
+  onMode('party:mode', mode, () => party(g));
+  current = mode === 'online' ? mountPartyOnline(stage, g.party, roomP) : mountParty(stage, g.party);
 }
 
 function route() {
@@ -103,7 +119,7 @@ function route() {
   const g = GAMES.find((x) => x.id === (m ? 'xuc-xac-noi-doi' : h));
   if (!g) return hub();
   if (g.mod) return duo(g);
-  if (g.party) { current = mountParty(shell(g), g.party); return; }
+  if (g.party) return party(g);
   current = mountLiar(shell(g), { roomP, startCode: m ? m[1] : null });
 }
 

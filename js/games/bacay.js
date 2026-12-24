@@ -64,11 +64,12 @@ export default {
     return canRaise && (v >= 8 || (v >= 6 && r < 0.35) || r < 0.08) ? 'raise' : 'check';
   },
   view(st, { names, canAct, me }) {
-    const op = 1 - me, open = st.pause;
+    const op = 1 - me, open = st.pause && !st.waitReveal; // waitReveal: online, the other hand is still on its way
     const hand = (p, show) => `<div class="hand3">${st.hands[p].map((c) => (show ? card(c) : cardBack())).join('')}</div>`;
     const facing = st.raised >= 0 && st.raised !== st.turn;
     let msg;
-    if (st.res) {
+    if (st.waitReveal) msg = 'Đang lật bài của đối thủ…';
+    else if (st.res) {
       const r = st.res;
       msg = r.folder >= 0 ? `${esc(names[r.folder])} úp bài. ${esc(names[1 - r.folder])} ăn ${r.pot} điểm.`
         : r.win < 0 ? `Bằng điểm, chia đôi ${r.pot} điểm.` : `${esc(names[r.win])} thắng ${r.pot} điểm.`;
@@ -76,7 +77,7 @@ export default {
     else msg = `Lượt của ${esc(names[st.turn])}. Pot ${st.pot} điểm.`;
     const myTurn = canAct && !st.pause && st.turn === me;
     const btns = st.pause
-      ? `<button class="btn gold" data-a="next" data-k="next">${st.round >= ROUNDS ? 'Xem kết quả' : 'Ván tiếp'}</button>`
+      ? `<button class="btn gold" data-a="next" data-k="next" ${st.waitReveal ? 'disabled' : ''}>${st.round >= ROUNDS ? 'Xem kết quả' : 'Ván tiếp'}</button>`
       : facing
         ? `<button class="btn" data-a="fold" data-k="fold" ${myTurn ? '' : 'disabled'}>Úp bỏ</button><button class="btn gold" data-a="call" data-k="call" ${myTurn ? '' : 'disabled'}>Theo ${RAISE}</button>`
         : `<button class="btn" data-a="check" data-k="check" ${myTurn ? '' : 'disabled'}>Xem tiếp</button><button class="btn gold" data-a="raise" data-k="raise" ${myTurn && st.raised < 0 && st.pts[st.turn] >= RAISE && st.pts[1 - st.turn] >= RAISE ? '' : 'disabled'}>Tố ${RAISE}</button>`;
