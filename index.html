@@ -275,11 +275,14 @@ footer{padding-block:20px 32px;color:var(--mute);font-size:14px;border-top:1px s
 .hatbtn.up{transform:translateY(-56%)}
 .hatbtn.peek{transform:translateY(-26%) rotate(-7deg);transition-duration:.2s}
 .hatbtn.shaking{animation:hatshake .9s ease-in-out}
+.hatbtn.live{transition:transform 70ms linear}
+.hatbtn.settle{animation:hatsettle .45s ease-out}
+@keyframes hatsettle{0%{transform:translateY(-10px)}55%{transform:translateY(3px)}100%{transform:none}}
 @keyframes hatshake{0%,100%{transform:none}10%{transform:translate(-9px,-6px) rotate(-5deg)}20%{transform:translate(9px,-2px) rotate(5deg)}30%{transform:translate(-10px,-7px) rotate(-6deg)}40%{transform:translate(10px,-1px) rotate(6deg)}50%{transform:translate(-9px,-6px) rotate(-5deg)}60%{transform:translate(9px,-2px) rotate(5deg)}70%{transform:translate(-7px,-4px) rotate(-3deg)}80%{transform:translate(6px,-1px) rotate(3deg)}90%{transform:translate(-3px,0) rotate(-1deg)}}
 .shaker-btns .btn{min-width:130px}
 .stepper{display:inline-flex;align-items:center;gap:8px;color:var(--paper)}
 .stepper .btn{min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;font-size:22px}
-@media(prefers-reduced-motion:reduce){.hatbtn{transition:none}.hatbtn.shaking{animation:none}}
+@media(prefers-reduced-motion:reduce){.hatbtn{transition:none}.hatbtn.shaking,.hatbtn.settle{animation:none}}
 </style>
 </head>
 <body data-view="hub">

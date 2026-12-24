@@ -33,41 +33,76 @@ export function hatSvg() {
 
 // Short wooden rattles made from noise, so there is no sound file to load.
 let ac = null;
-function rattle(ms) {
-  try {
-    ac ??= new AudioContext();
-    const t0 = ac.currentTime, n = Math.round(ms / 55);
-    for (let i = 0; i < n; i++) {
-      const len = 0.03, buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate), d = buf.getChannelData(0);
-      for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 3);
-      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 2200; g.gain.value = 0.5 + Math.random() * 0.5;
-      src.connect(f).connect(g).connect(ac.destination);
-      src.start(t0 + (i * ms) / n / 1000 + Math.random() * 0.02);
-    }
-  } catch {}
+const audio = () => { try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); return ac; } catch { return null; } };
+function click(delay = 0, vol = 0.7) {
+  const c = audio();
+  if (!c) return;
+  const buf = c.createBuffer(1, Math.floor(c.sampleRate * 0.03), c.sampleRate), d = buf.getChannelData(0);
+  for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 3);
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 2200; g.gain.value = vol * (0.6 + Math.random() * 0.4);
+  src.connect(f).connect(g).connect(c.destination);
+  src.start(c.currentTime + delay);
 }
+function rattle(ms) { const n = Math.round(ms / 55); for (let i = 0; i < n; i++) click((i * ms) / n / 1000 + Math.random() * 0.02); }
+const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function mountShaker(el) {
   const saved = ls.get(KEY);
   const S = saved && Array.isArray(saved.dice) ? saved : { n: 5, dice: [], pos: [], covered: false, sound: true };
-  let shaking = false, motionOn = false, peek = false, last = 0;
-  const onMotion = (ev) => {
-    const g = ev.accelerationIncludingGravity || {};
-    if (Math.hypot(g.x || 0, g.y || 0, g.z || 0) > 24 && Date.now() - last > 1500) { last = Date.now(); roll(); }
-  };
+  let shaking = false, motionOn = false, noSensor = false, peek = false, live = null, prevG = null;
   const save = () => ls.set(KEY, S);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hat = () => el.querySelector('.hatbtn');
+
+  // Shaking the phone: the hat follows the hand, rattles and buzzes with it, and the dice
+  // are rolled when the hand stops. A single bump (putting the phone down) is not a roll.
+  const onMotion = (ev) => {
+    let x, y, z;
+    const a = ev.acceleration, g = ev.accelerationIncludingGravity;
+    if (a && a.x != null) ({ x, y, z } = a);
+    else if (g && g.x != null) { const p = prevG || g; x = g.x - p.x; y = g.y - p.y; z = g.z - p.z; prevG = { x: g.x, y: g.y, z: g.z }; }
+    else return;
+    if (!motionOn) { motionOn = true; if (!live) draw(); }
+    if (shaking || !el.isConnected) return;
+    const m = Math.hypot(x, y, z), now = Date.now();
+    if (!live) {
+      if (m < 14) return;
+      live = { strong: 0, sx: 0, sy: 0, sr: 0, tick: 0, buzz: 0, endT: 0 };
+      S.covered = true; peek = false; draw();
+      hat()?.classList.add('live');
+    }
+    if (m > 9) { live.strong++; clearTimeout(live.endT); live.endT = setTimeout(endLive, 380); }
+    if (!still) {
+      live.sx = live.sx * 0.55 + clamp(-x * 2.4, 28) * 0.45;
+      live.sy = live.sy * 0.55 + clamp(y * 1.6, 16) * 0.45;
+      live.sr = live.sr * 0.55 + clamp(-x * 0.9, 10) * 0.45;
+      const h = hat();
+      if (h) h.style.transform = `translate(${live.sx.toFixed(1)}px,${live.sy.toFixed(1)}px) rotate(${live.sr.toFixed(1)}deg)`;
+    }
+    if (S.sound && m > 9 && now - live.tick > 55) { live.tick = now; click(0, Math.min(1, m / 30)); }
+    if (S.sound && m > 12 && now - live.buzz > 140) { live.buzz = now; navigator.vibrate?.(18); }
+  };
+  function endLive() {
+    const L = live;
+    live = null;
+    if (L && L.strong >= 4) { S.dice = Array.from({ length: S.n }, rnd6); S.pos = scatter(S.n); save(); if (S.sound) click(0, 1); }
+    draw();
+    if (L && L.strong >= 4 && !still) hat()?.classList.add('settle');
+  }
+  // Android sends motion at once; iOS only after the permission tap below.
+  if (typeof DeviceMotionEvent !== 'undefined') addEventListener('devicemotion', onMotion);
 
   function draw() {
     const dice = S.dice.map((v, i) => `<span class="sdie" style="left:${S.pos[i].x}%;top:${S.pos[i].y}%;--r:${S.pos[i].r}deg">${die(v, 'lg')}</span>`).join('');
     const hatState = shaking ? 'down shaking' : S.covered ? (peek ? 'down peek' : 'down') : 'up';
+    const touch = typeof DeviceMotionEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
     el.innerHTML = `<section class="shaker">
       <div class="cupzone">
         <div class="tray"><div class="sdice" aria-live="polite" aria-label="${S.covered ? 'Xúc xắc đang úp' : 'Xúc xắc: ' + S.dice.join(', ')}">${S.covered && !peek ? '' : dice}</div></div>
         <button class="hatbtn ${hatState}" data-a="hat" aria-label="${S.covered ? 'Giữ để hé nón xem' : 'Úp nón'}">${hatSvg()}</button>
       </div>
-      <p class="note center-text">${!S.dice.length ? 'Bấm Lắc để bắt đầu.' : S.covered ? 'Giữ tay trên nón để hé xem. Đừng để ai nhìn thấy.' : 'Nón đang mở, cả bàn cùng xem.'}</p>
+      <p class="note center-text">${live ? 'Đang lắc… dừng tay là có kết quả.' : shaking ? 'Đang lắc…' : !S.dice.length ? (motionOn ? 'Lắc điện thoại hoặc bấm Lắc để bắt đầu.' : 'Bấm Lắc để bắt đầu.') : S.covered ? 'Giữ tay trên nón để hé xem. Đừng để ai nhìn thấy.' : 'Nón đang mở, cả bàn cùng xem.'}</p>
       <div class="row center shaker-btns">
         <button class="btn" data-a="cover" ${S.dice.length && !shaking ? '' : 'disabled'}>${S.covered ? 'Mở nón' : 'Úp nón'}</button>
         <button class="btn gold big-btn" data-a="roll" ${shaking ? 'disabled' : ''}>Lắc</button>
@@ -75,13 +110,14 @@ export function mountShaker(el) {
       <div class="row center">
         <span class="stepper" role="group" aria-label="Số xúc xắc"><button class="btn ghost" data-a="less" aria-label="Bớt một viên" ${S.n > 1 && !shaking ? '' : 'disabled'}>−</button><b>${S.n} viên</b><button class="btn ghost" data-a="more" aria-label="Thêm một viên" ${S.n < 6 && !shaking ? '' : 'disabled'}>+</button></span>
         <button class="chip${S.sound ? ' on' : ''}" data-a="sound" aria-pressed="${S.sound}">Tiếng và rung</button>
-        ${'DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches ? `<button class="chip${motionOn ? ' on' : ''}" data-a="motion" aria-pressed="${motionOn}">${motionOn ? 'Đang bật lắc máy' : 'Lắc điện thoại để lắc'}</button>` : ''}
+        ${motionOn ? '<span class="chip on">Lắc máy: đang bật</span>' : touch ? '<button class="chip" data-a="motion">Lắc điện thoại để lắc</button>' : ''}
       </div>
+      ${noSensor && !motionOn ? '<p class="note center-text">Máy này chưa đọc được cảm biến lắc. Trang cần được mở bằng địa chỉ https. Vẫn bấm nút Lắc được.</p>' : ''}
     </section>`;
   }
 
   function roll() {
-    if (shaking) return;
+    if (shaking || live) return;
     shaking = true; S.covered = true; peek = false;
     S.dice = Array.from({ length: S.n }, rnd6); S.pos = scatter(S.n); save();
     const ms = still ? 0 : 900;
@@ -92,25 +128,23 @@ export function mountShaker(el) {
 
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-a]');
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || live) return;
     const a = b.dataset.a;
     if (a === 'roll') return roll();
     if (a === 'cover' || (a === 'hat' && !S.covered && S.dice.length)) { S.covered = !S.covered; peek = false; save(); return draw(); }
     if (a === 'less' || a === 'more') { S.n = Math.max(1, Math.min(6, S.n + (a === 'more' ? 1 : -1))); save(); return draw(); }
     if (a === 'sound') { S.sound = !S.sound; save(); return draw(); }
-    if (a === 'motion' && !motionOn) {
-      try { if (typeof DeviceMotionEvent.requestPermission === 'function' && (await DeviceMotionEvent.requestPermission()) !== 'granted') return; } catch { return; }
-      ac ??= new AudioContext(); // unlocked by this tap, so shakes can make sound later
-      addEventListener('devicemotion', onMotion);
-      motionOn = true; draw();
+    if (a === 'motion') {
+      try { await DeviceMotionEvent.requestPermission?.(); } catch {}
+      setTimeout(() => { if (!motionOn) { noSensor = true; draw(); } }, 1200);
     }
   });
   // Hold the covered hat to lift its edge and look; let go to cover again.
-  const setPeek = (v) => { if (S.covered && !shaking && S.dice.length && peek !== v) { peek = v; draw(); } };
-  el.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-a="hat"]')) setPeek(true); });
+  const setPeek = (v) => { if (S.covered && !shaking && !live && S.dice.length && peek !== v) { peek = v; draw(); } };
+  el.addEventListener('pointerdown', (e) => { audio(); if (e.target.closest('[data-a="hat"]')) setPeek(true); }); // any tap unlocks sound for later shakes
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => setPeek(false));
   el.addEventListener('contextmenu', (e) => { if (e.target.closest('.hatbtn')) e.preventDefault(); });
 
   draw();
-  return { destroy() { removeEventListener('devicemotion', onMotion); } };
+  return { destroy() { clearTimeout(live?.endT); removeEventListener('devicemotion', onMotion); } };
 }
