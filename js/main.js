@@ -1,5 +1,6 @@
 // Hub: the list of games and a hash router. #<game-id> opens a game, #phong-abcd joins dice room abcd.
 import { mountLiar, cupSvg } from './liar/ui.js';
+import { mountShaker } from './liar/shaker.js';
 import { mountDuo } from './duo.js';
 import { mountParty } from './party/ui.js';
 import { mountDuoOnline, mountPartyOnline, mountMultiOnline } from './net/online-ui.js';
@@ -25,6 +26,13 @@ const LIAR_RULES = [
 
 const GAMES = [
   { id: 'xuc-xac-noi-doi', name: 'Xúc Xắc Nói Dối', line: 'Lắc cốc, úp xuống, đoán cả bàn có bao nhiêu mặt. Tố cao hay bắt nói dối?', who: '2–6 người · online theo phòng · có máy', rules: LIAR_RULES },
+  { id: 'non-lac', real: true, name: 'Nón Lắc', line: 'Chơi Xúc Xắc Nói Dối ngoài đời: mỗi người một máy làm nón lắc, úp xuống rồi hé xem.', who: '2–8 người ngồi cùng bàn · mỗi người một máy · không cần mạng', rules: [
+    'Mỗi người mở Nón Lắc trên máy mình, chọn số xúc xắc (thường là 5).',
+    'Bấm Lắc hoặc lắc điện thoại. Xúc xắc ra dưới nón, không ai thấy.',
+    'Giữ tay trên nón để hé xem bài của mình, che máy cho kín.',
+    'Cả bàn lần lượt hô: "có ít nhất bao nhiêu viên mặt mấy" trên cả bàn, mặt 1 tính như mặt nào cũng được. Người sau phải hô cao hơn hoặc bắt "Nói dối!".',
+    'Bị bắt thì mọi người bấm Mở nón và cùng đếm. Hô sai thì người hô mất 1 viên, hô đúng thì người bắt mất 1 viên. Bớt viên bằng nút −.',
+    'Hết xúc xắc thì ra khỏi ván. Người cuối cùng còn xúc xắc thắng.'] },
   { id: 'that-hay-thach', party: 'party', name: 'Thật hay Thách', line: 'Rút lá Thật để trả lời, lá Thách để làm. Ba mức nhẹ, vừa, mạnh.', who: '2–12 người · chuyền tay hoặc online', rules: [
     'Nhập tên mọi người, chọn mức độ rồi chuyền máy theo lượt.',
     'Đến lượt ai thì người đó chọn Thật (trả lời thật lòng) hoặc Thách (làm theo lá bài).',
@@ -123,6 +131,7 @@ function route() {
   if (!g) return hub();
   if (g.mod) return duo(g);
   if (g.party) return party(g);
+  if (g.real) { current = mountShaker(shell(g)); return; }
   current = mountLiar(shell(g), { roomP, startCode: m ? m[1] : null });
 }
 
