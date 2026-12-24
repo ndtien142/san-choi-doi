@@ -1,6 +1,7 @@
 // Hub: the list of games and a hash router. #<game-id> opens a game, #phong-abcd joins dice room abcd.
 import { mountLiar, cupSvg } from './liar/ui.js';
 import { mountDuo } from './duo.js';
+import { mountParty } from './party/ui.js';
 import { esc, die, ls } from './core.js';
 import tienlen from './games/tienlen.js';
 import bacay from './games/bacay.js';
@@ -21,6 +22,19 @@ const LIAR_RULES = [
 
 const GAMES = [
   { id: 'xuc-xac-noi-doi', name: 'Xúc Xắc Nói Dối', line: 'Lắc cốc, úp xuống, đoán cả bàn có bao nhiêu mặt. Tố cao hay bắt nói dối?', who: '2–6 người · online theo phòng · có máy', rules: LIAR_RULES },
+  { id: 'that-hay-thach', party: 'party', name: 'Thật hay Thách', line: 'Rút lá Thật để trả lời, lá Thách để làm. Ba mức nhẹ, vừa, mạnh.', who: '2–12 người · chuyền tay một máy', rules: [
+    'Nhập tên mọi người, chọn mức độ rồi chuyền máy theo lượt.',
+    'Đến lượt ai thì người đó chọn Thật (trả lời thật lòng) hoặc Thách (làm theo lá bài).',
+    'Mỗi lượt được đổi lá một lần. Không muốn làm thì bấm Bỏ qua, không ai bị ép.',
+    'Có thể thêm lá của nhóm mình trong phần "Thêm lá của bạn".'] },
+  { id: 'bai-nhau', party: 'drink', name: 'Bài Nhậu', line: 'Luật mới, "chưa bao giờ", chỉ tay, đối đầu. Phạt bằng bia, nước ngọt hoặc hít đất.', who: '2–12 người · chuyền tay một máy', rules: [
+    'Chọn cách chịu phạt: bia rượu (chỉ khi mọi người đủ 18 tuổi), nước ngọt hoặc hít đất.',
+    'Lần lượt rút bài và làm theo lá. Lá "Luật mới" giữ hiệu lực đến khi có luật mới.',
+    'Uống có chừng mực, ai không muốn uống thì đổi cách phạt. Đã uống thì không lái xe.'] },
+  { id: 'bai-cap-doi', party: 'couple', name: 'Bài Cặp Đôi', line: 'Câu hỏi và thử thách cho hai người: ngọt ngào, sâu sắc, thân mật.', who: '2 người · một máy', rules: [
+    'Nhập tên hai bạn, chọn mức: Ngọt ngào, Sâu sắc hoặc Thân mật.',
+    'Lần lượt chọn Thật hoặc Thách. Trả lời thật lòng, lắng nghe nhau.',
+    'Lá nào một trong hai thấy không thoải mái thì bỏ qua.'] },
   { mod: tienlen, line: 'Đánh đôi, sảnh, chặt heo. Ai hết bài trước thắng.', rules: [
     'Mỗi người 13 lá. Thứ tự 3 < 4 < … < K < A < 2, cùng số thì ♠ < ♣ < ♦ < ♥.',
     'Bộ hợp lệ: một lá, đôi, sám (ba lá), tứ quý, sảnh từ 3 lá (không có 2), từ 3 đôi thông (không có 2).',
@@ -89,6 +103,7 @@ function route() {
   const g = GAMES.find((x) => x.id === (m ? 'xuc-xac-noi-doi' : h));
   if (!g) return hub();
   if (g.mod) return duo(g);
+  if (g.party) { current = mountParty(shell(g), g.party); return; }
   current = mountLiar(shell(g), { roomP, startCode: m ? m[1] : null });
 }
 

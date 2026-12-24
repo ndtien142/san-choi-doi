@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sân chơi đôi</title>
-<meta name="claude:search" content="Kho game chơi cùng bạn bè trên trình duyệt: Xúc Xắc Nói Dối online theo phòng 2 đến 6 người, cùng Tiến Lên, Ba Cây, Năm Xúc Xắc, Bầu Cua, Caro và Bốn Liền để chơi với máy hoặc hai người chung một máy. Giao diện đỏ sơn mài, viền vàng, bài và xúc xắc giấy. Giống Liar's Dice, Perudo, Yahtzee, gomoku, connect four.">
+<meta name="claude:search" content="Kho game chơi cùng bạn bè trên trình duyệt: Xúc Xắc Nói Dối online theo phòng 2 đến 6 người, cùng Tiến Lên, Ba Cây, Năm Xúc Xắc, Bầu Cua, Caro và Bốn Liền để chơi với máy hoặc hai người chung một máy, và các bộ bài tiệc chuyền tay: Thật hay Thách, Bài Nhậu, Bài Cặp Đôi. Giao diện đỏ sơn mài, viền vàng, bài và xúc xắc giấy. Giống Liar's Dice, Perudo, Yahtzee, gomoku, connect four, truth or dare, drinking card game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap">
 <style>
@@ -230,6 +230,34 @@ button.card:disabled{cursor:default}
 .hole.win{box-shadow:0 0 0 4px #fff,0 0 12px #fff}
 .disc{width:22px;height:22px;border-radius:50%;display:inline-block}
 
+/* party decks */
+.party{display:grid;gap:14px}
+.party.setup{background:var(--lac2);border-radius:18px;padding:20px}
+.party h3{font-size:22px;color:var(--paper)}
+.pchips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pchip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 14px;border-radius:999px;background:var(--lac);border:1px solid rgba(233,180,76,.45);color:var(--paper);min-height:44px}
+.pchip .x{width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--gold2);font-size:22px;cursor:pointer}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--paper)}
+.check input{width:24px;height:24px;min-height:0}
+.custom{background:var(--lac)}
+.custom label{display:block;margin-top:10px;color:var(--mute);font-size:15px}
+.custom textarea{width:100%;font-size:16px;padding:10px;border-radius:12px;border:2px solid rgba(233,180,76,.5);background:var(--paper);color:#2a1610;margin-top:6px}
+.pstage{display:grid;place-items:center;perspective:900px}
+.pcard{width:min(100%,380px);min-height:300px;border-radius:24px;background:linear-gradient(160deg,#fffaf0,#efe3cc);color:#2a1610;padding:26px 24px;display:grid;grid-template-rows:auto 1fr auto;gap:10px;box-shadow:0 8px 0 rgba(0,0,0,.3);animation:flip .45s ease-out}
+.pcard p{margin:0;align-self:center;font:600 clamp(20px,4.6vw,26px)/1.35 "Be Vietnam Pro",sans-serif;text-align:center}
+.ptag{justify-self:start;font:800 18px "Baloo 2",sans-serif;padding:2px 14px;border-radius:999px;background:#1d3a6b;color:#fff}
+.k-d .ptag{background:#d8402f}.k-x .ptag{background:#1f7a5c}
+.pfoot{justify-self:end;font-size:13px;color:#8a6a52}
+.pcard.back{background:repeating-linear-gradient(45deg,#8a2a26 0 12px,#6b1a1e 12px 24px);box-shadow:inset 0 0 0 6px var(--gold),0 8px 0 rgba(0,0,0,.3);place-items:center;grid-template-rows:1fr;animation:none}
+.pmark{font:800 96px "Baloo 2","Segoe UI Symbol",sans-serif;color:var(--gold2)}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.pcard{animation:none}}
+.big-btn{min-height:56px;font-size:20px;padding-inline:28px}
+.tally{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tally li{background:var(--lac2);border-radius:12px;padding:6px 12px;display:grid;font-size:14px;color:var(--mute);border:2px solid transparent}
+.tally li.now{border-color:var(--gold)}
+.tally b{color:var(--paper)}
+
 footer{padding-block:20px 32px;color:var(--mute);font-size:14px;border-top:1px solid rgba(233,180,76,.25)}
 @media(max-width:700px){.hero,.entry{grid-template-columns:1fr}#hero-art{max-height:230px}.game:first-child b{font-size:26px}}
 </style>
@@ -237,7 +265,7 @@ footer{padding-block:20px 32px;color:var(--mute);font-size:14px;border-top:1px s
 <body data-view="hub">
 <header><div class="band hero">
   <div><h1><a href="#">Sân chơi đôi</a></h1>
-  <p>Kho game chơi cùng bạn bè ngay trên trình duyệt: xúc xắc nói dối online theo phòng, bài Tiến Lên, Ba Cây, Năm Xúc Xắc, Bầu Cua, Caro và Bốn Liền. Chơi với máy hoặc hai người chung một máy.</p></div>
+  <p>Kho game chơi cùng bạn bè ngay trên trình duyệt: xúc xắc nói dối online theo phòng, bài Tiến Lên, Ba Cây, Năm Xúc Xắc, Bầu Cua, Caro, Bốn Liền, cùng các bộ bài tiệc Thật hay Thách, Bài Nhậu và Bài Cặp Đôi.</p></div>
   <div id="hero-art" aria-hidden="true"></div>
 </div></header>
 <main class="band" id="app"><p class="wait">Đang tải…</p></main>
