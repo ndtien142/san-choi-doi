@@ -2,7 +2,8 @@
 import { mountLiar, cupSvg } from './liar/ui.js';
 import { mountDuo } from './duo.js';
 import { mountParty } from './party/ui.js';
-import { mountDuoOnline, mountPartyOnline } from './net/online-ui.js';
+import { mountDuoOnline, mountPartyOnline, mountMultiOnline } from './net/online-ui.js';
+import { MULTI } from './net/multirules.js';
 import { ONLINE } from './net/adapters.js';
 import { esc, die, ls } from './core.js';
 import tienlen from './games/tienlen.js';
@@ -53,11 +54,13 @@ const GAMES = [
     'Sau đó chọn một ô còn trống để ghi điểm. Mỗi ô chỉ dùng một lần, có thể ghi 0.',
     'Ô mặt 1–6 tính tổng các viên mặt đó. Tổng sáu ô này từ 63 trở lên được thưởng 35.',
     'Ba giống, bốn giống, tự do: tổng 5 viên. Cù lũ 25, sảnh nhỏ (4 liền) 30, sảnh lớn (5 liền) 40, năm giống 50.',
-    'Điền hết 13 ô, ai nhiều điểm hơn thắng.'] },
+    'Điền hết 13 ô, ai nhiều điểm hơn thắng.',
+    'Online: 2–8 người, lần lượt từng người, mỗi người một cột điểm.'] },
   { mod: baucua, line: 'Thay nhau làm cái, đặt điểm ảo vào sáu linh vật.', rules: [
     'Mỗi người có 30 điểm. Một người làm nhà cái, người kia đặt tối đa 10 điểm lên các linh vật.',
     'Nhà cái lắc 3 viên. Mỗi viên ra đúng linh vật đã đặt thì người cược ăn bằng số đã đặt; linh vật không ra thì nhà cái ăn.',
     'Sau mỗi ván đổi nhà cái. Chơi 10 ván, nhiều điểm hơn thắng.',
+    'Online: 2–8 người. Mỗi ván một người làm cái, những người còn lại cùng đặt; ai cũng làm cái số lần như nhau.',
     'Chỉ là điểm vui trong game, không đổi ra tiền.'] },
   { mod: caro, line: 'Năm quân liền một hàng là thắng.', rules: [
     'Bàn 15 × 15. Hai người lần lượt đặt X và O vào ô trống.',
@@ -65,7 +68,7 @@ const GAMES = [
   { mod: bonlien, line: 'Thả quân theo cột, nối bốn trước.', rules: [
     'Khung 7 cột × 6 hàng. Bấm vào cột để thả quân, quân rơi xuống ô thấp nhất còn trống.',
     'Ai có 4 quân liền nhau theo hàng ngang, dọc hoặc chéo trước thì thắng. Đầy khung là hoà.'] },
-].map((g) => (g.mod ? { ...g, id: g.mod.id, name: g.mod.name, who: ONLINE[g.mod.id] ? '2 người · với máy, chung máy hoặc online' : '2 người · chơi với máy hoặc chung một máy' } : g));
+].map((g) => (g.mod ? { ...g, id: g.mod.id, name: g.mod.name, who: MULTI[g.mod.id] ? `2 người với máy hoặc chung máy · online ${MULTI[g.mod.id].min}–${MULTI[g.mod.id].max} người` : ONLINE[g.mod.id] ? '2 người · với máy, chung máy hoặc online' : '2 người · chơi với máy hoặc chung một máy' } : g));
 
 const app = document.getElementById('app');
 const roomP = window.claude?.use ? window.claude.use('room').catch(() => null) : Promise.resolve(null);
@@ -98,12 +101,12 @@ function onMode(key, cur, again) {
 }
 
 function duo(g) {
-  const online = ONLINE[g.id];
+  const online = ONLINE[g.id] || MULTI[g.id];
   let mode = ls.get('duo:mode');
   if (!['bot', 'hot', online && 'online'].includes(mode)) mode = 'bot';
-  const stage = shell(g, modes([['bot', 'Chơi với máy'], ['hot', '2 người 1 máy'], ...(online ? [['online', 'Online']] : [])], mode));
+  const stage = shell(g, modes([['bot', 'Chơi với máy'], ['hot', '2 người 1 máy'], ...(online ? [['online', MULTI[g.id] ? 'Online nhiều người' : 'Online']] : [])], mode));
   onMode('duo:mode', mode, () => duo(g));
-  current = mode === 'online' ? mountDuoOnline(stage, g.mod, online, roomP) : mountDuo(stage, g.mod, { mode });
+  current = mode !== 'online' ? mountDuo(stage, g.mod, { mode }) : MULTI[g.id] ? mountMultiOnline(stage, g.mod, online, roomP) : mountDuoOnline(stage, g.mod, online, roomP);
 }
 
 function party(g) {

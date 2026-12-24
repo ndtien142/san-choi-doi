@@ -3,6 +3,8 @@
 // put into their hand just before the move is applied, and checked when the deal ends.
 import tienlen from '../games/tienlen.js';
 import bacay from '../games/bacay.js';
+import caro from '../games/caro.js';
+import bonlien from '../games/bonlien.js';
 import { replayTurns } from './duonet.js';
 
 const range = (a, n) => Array.from({ length: n }, (_, i) => a + i);
@@ -88,4 +90,24 @@ export const bacayOnline = {
   local: () => false,
 };
 
-export const ONLINE = { 'tien-len': tienlenOnline, 'ba-cay': bacayOnline };
+// Board games: no hidden cards, each move is a cell ("p112") or a column ("c3"). The loser of a game starts the next.
+export const boardOnline = (G) => ({
+  id: G.id,
+  noDeal: true,
+  layout: () => [[], []],
+  initialCarry: () => ({ score: [0, 0], first: 0 }),
+  replay({ carry, logs }) {
+    const R = replayTurns({ ...G.init(0), turn: carry.first }, logs, (s, who, e) => (/^[pc]\d+$/.test(e) ? G.act(s, e) : null), (s) => s.over);
+    return { st: R.st, closed: !!R.st.over, revealNow: false, err: R.err };
+  },
+  claims: () => [],
+  next(carry, st) {
+    const score = carry.score.slice();
+    if (st.over.win >= 0) score[st.over.win]++;
+    return { carry: { score, first: st.over.win >= 0 ? 1 - st.over.win : 1 - carry.first } };
+  },
+  entry: (a) => (/^[pc]\d+$/.test(a) ? a : null),
+  local: () => false,
+});
+
+export const ONLINE = { 'tien-len': tienlenOnline, 'ba-cay': bacayOnline, caro: boardOnline(caro), 'bon-lien': boardOnline(bonlien) };

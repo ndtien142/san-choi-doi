@@ -1,6 +1,7 @@
 // Online screens: a shared room entry, the two-player card table and the party table.
 import { createDuoTable } from './duonet.js';
 import { createPartyTable } from './partynet.js';
+import { createHostTable } from './hostnet.js';
 import { newUid } from '../liar/net.js';
 import { DECKS, PENALTY } from '../party/decks.js';
 import { esc, ls, ss, paint } from '../core.js';
@@ -86,7 +87,7 @@ export function mountDuoOnline(el, G, A, roomP) {
   let sel = [], last = null;
   const shell = onlineShell(el, {
     roomP, g: G.id, prefix: `dn-${G.id}`,
-    note: 'Bài được chia bằng mã hoá: máy nào cũng chỉ đọc được bài của mình. Hết ván, hai máy đối chiếu khoá để kiểm mọi lá đã đánh.',
+    note: A.noDeal ? 'Mỗi người chơi trên máy của mình. Tạo phòng rồi gửi mã cho bạn bè.' : 'Bài được chia bằng mã hoá: máy nào cũng chỉ đọc được bài của mình. Hết ván, hai máy đối chiếu khoá để kiểm mọi lá đã đánh.',
     makeTable: (room, me, code, cb) => createDuoTable(room, me, code, A, { store: { get: () => ss.get(`dn:${G.id}:${code}`), set: (v) => ss.set(`dn:${G.id}:${code}`, v) }, onChange: (v) => cb({ ...v, lb: v.seat === 0 && v.phase === 'wait' ? { n: 1, h: me.n } : null }) }),
     render,
   });
@@ -190,6 +191,64 @@ export function mountPartyOnline(el, deckId, roomP) {
     if (a.startsWith('@pen:')) return t.setPen(a.slice(5));
     if (a === '@start') return t.start();
     if (a === '@lobby') return t.toLobby();
+    t.act(a);
+  });
+  return shell;
+}
+
+// ---- multi-player dice games ---------------------------------------------
+export function mountMultiOnline(el, G, R, roomP) {
+  let last = null, sel = null, selKey = '';
+  const shell = onlineShell(el, {
+    roomP, g: G.id, prefix: `mt-${G.id}`,
+    note: `${R.min}–${R.max} người, mỗi người một máy. Người tạo phòng làm chủ phòng và bấm bắt đầu.`,
+    makeTable: (room, me, code, cb) => createHostTable(room, me, R, {
+      onChange: (s) => cb({ ...s, lb: s.host && s.G?.ph === 'lobby' ? { n: s.G.players.length, h: me.n } : null }),
+    }),
+    render,
+  });
+  function render(s, ctx) {
+    last = { s, ctx };
+    const g = s.G;
+    if (!g) return paint(el, `${bar(ctx)}<p class="wait">Đang vào phòng…</p>`);
+    let body;
+    if (g.ph === 'lobby') {
+      const chips = g.players.map((p) => `<li class="pchip">${esc(p.n)}${p.u === s.me.u ? ' (bạn)' : ''}</li>`).join('');
+      body = `<section class="party setup"><h3>Trong phòng (${g.players.length}/${R.max})</h3><ul class="pchips">${chips}</ul>
+        ${s.host ? `<button class="btn gold" data-a="@start" data-k="@start" ${g.players.length >= R.min ? '' : 'disabled'}>Bắt đầu${g.players.length < R.min ? ` (cần ít nhất ${R.min} người)` : ''}</button>` : '<p class="note">Chờ chủ phòng bắt đầu.</p>'}
+        <p class="note">Gửi mã <b>${esc(ctx.code.toUpperCase())}</b> cho bạn bè để họ vào phòng.</p></section>`;
+    } else {
+      const st = g.st, me = st.order.indexOf(s.me.u);
+      // Local choice (dice kept, bets placed) resets whenever the turn or round moves on.
+      const key = `${st.turn}|${st.rolls}|${st.round}|${st.pause}|${st.house}`;
+      if (key !== selKey) { selKey = key; sel = st.held ? st.held.slice() : [0, 0, 0, 0, 0, 0]; }
+      const canAct = me >= 0 && !st.over && (st.turn === undefined ? (st.pause ? me === st.house || s.host : true) : st.turn === me);
+      const over = st.over ? `<div class="over" role="status"><p class="win">${esc(st.over.win < 0 ? 'Hoà!' : st.names[st.over.win] + ' thắng!')}</p>
+        <ol class="rank">${R.result(st).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+        ${s.host ? '<div class="row center"><button class="btn gold" data-a="@again" data-k="@again">Chơi lại</button><button class="btn ghost" data-a="@lobby" data-k="@lobby">Về phòng chờ</button></div>' : '<p class="note">Chờ chủ phòng mở ván mới.</p>'}</div>` : '';
+      const watch = me < 0 && !st.over ? '<p class="note center-text">Bạn vào giữa chừng nên đang xem. Ván sau sẽ được chơi.</p>' : '';
+      body = `${over}${watch}<section class="duo g-${G.id}">${R.view(st, { me, names: st.names, canAct, sel })}</section>`;
+    }
+    paint(el, `${bar(ctx)}${body}`);
+  }
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]');
+    if (!b || b.disabled || !last) return;
+    const a = b.dataset.a, t = last.ctx.table, st = last.s.G?.st;
+    if (a === '@leave') { const ctx = last.ctx; last = null; return ctx.leave(); }
+    if (!t) return;
+    if (a === '@start') return t.start();
+    if (a === '@lobby') return t.toLobby();
+    if (a === '@again') { t.toLobby(); return t.start(); }
+    if (!st) return;
+    // Dice kept and bets placed stay on this page until the roll or "Đặt xong".
+    let m = /^h(\d)$/.exec(a);
+    if (m) { sel[+m[1]] = !sel[+m[1]]; return render(last.s, last.ctx); }
+    if (a === 'roll' && st.held) return t.act('R' + sel.map((x) => (x ? 1 : 0)).join(''));
+    m = /^b(\d)$/.exec(a);
+    if (m) { sel[+m[1]]++; return render(last.s, last.ctx); }
+    if (a === 'clr') { sel = [0, 0, 0, 0, 0, 0]; return render(last.s, last.ctx); }
+    if (a === 'done') return t.act('B' + sel.join(','));
     t.act(a);
   });
   return shell;

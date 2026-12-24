@@ -86,10 +86,10 @@ export default {
       const id = m[1], sh = s.sheets[s.turn];
       if (!s.rolls || !CATS.some(([k]) => k === id) || sh[id] != null) return null;
       sh[id] = score(id, s.dice);
-      s.rolls = 0; s.held = [false, false, false, false, false]; s.turn = 1 - s.turn;
+      s.rolls = 0; s.held = [false, false, false, false, false]; s.turn = (s.turn + 1) % s.sheets.length;
       if (s.sheets.every((x) => Object.keys(x).length === CATS.length)) {
-        const [a0, a1] = s.sheets.map((x) => totals(x).all);
-        s.over = { win: a0 === a1 ? -1 : a0 > a1 ? 0 : 1, pts: [a0, a1] };
+        const pts = s.sheets.map((x) => totals(x).all), top = Math.max(...pts);
+        s.over = { win: pts.filter((x) => x === top).length > 1 ? -1 : pts.indexOf(top), pts };
       }
       return s;
     }
@@ -111,7 +111,7 @@ export default {
   view(st, { names, canAct }) {
     const t = st.turn;
     const tt = st.sheets.map(totals);
-    const rows = CATS.map(([id, label]) => `<tr><th scope="row">${label}</th>${[0, 1].map((p) => {
+    const rows = CATS.map(([id, label]) => `<tr><th scope="row">${label}</th>${st.sheets.map((_, p) => {
       const v = st.sheets[p][id];
       if (v != null) return `<td class="done">${v}</td>`;
       if (p === t && st.rolls && !st.over) return `<td><button class="pick" data-a="k:${id}" data-k="k:${id}" ${canAct ? '' : 'disabled'}>${score(id, st.dice)}</button></td>`;
@@ -125,7 +125,7 @@ export default {
         <button class="btn gold" data-a="roll" data-k="roll" ${canAct && st.rolls < 3 && !st.over ? '' : 'disabled'}>${st.rolls ? `Tung lại (còn ${3 - st.rolls})` : 'Tung xúc xắc'}</button>
         <p class="note">${st.rolls ? 'Bấm xúc xắc để giữ, rồi tung lại hoặc chọn ô điểm.' : 'Mỗi lượt tung tối đa 3 lần.'}</p>
       </div>
-      <table class="sheet"><thead><tr><th></th><th scope="col">${esc(names[0])}</th><th scope="col">${esc(names[1])}</th></tr></thead>
+      <table class="sheet"><thead><tr><th></th>${st.sheets.map((_, p) => `<th scope="col">${esc(names[p])}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th scope="row">Tổng</th>${tt.map((x) => `<td>${x.all}</td>`).join('')}</tr></tfoot></table>
     </div>`;
   },

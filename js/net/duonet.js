@@ -51,11 +51,12 @@ export function createDuoTable(room, me, code, A, { onChange = () => {}, store =
 
     if (S.final) { view = { phase: 'play', seat, seats, st: S.final, carry: S.carries[d], d, closed: true, ended: true, verified: S.verified }; return done(); }
 
-    // ---- deal ----
-    if (!S.keys[d]) S.keys[d] = keygen();
+    // ---- deal (board games have no cards: nothing to deal or check) ----
+    if (A.noDeal) S.mine[d] ??= [];
+    else if (!S.keys[d]) S.keys[d] = keygen();
     const k = S.keys[d];
-    if (seat === 0 && mine.dk?.d !== d) pub({ dk: { d, s: layer1(k) } });
-    if (seat === 1 && mine.dk?.d !== d && opp.dk?.d === d && Array.isArray(opp.dk.s)) {
+    if (!A.noDeal && seat === 0 && mine.dk?.d !== d) pub({ dk: { d, s: layer1(k) } });
+    if (!A.noDeal && seat === 1 && mine.dk?.d !== d && opp.dk?.d === d && Array.isArray(opp.dk.s)) {
       const s = layer2(opp.dk.s, k);
       if (!s) { view = { phase: 'error', msg: 'Bộ bài đối thủ gửi bị lỗi.' }; return done(); }
       pub({ dk: { d, s } });
@@ -77,7 +78,7 @@ export function createDuoTable(room, me, code, A, { onChange = () => {}, store =
     const oppRv = opp.rv?.d === d && Array.isArray(opp.rv.h) ? opp.rv.h.filter((x) => Array.isArray(x)).map(([j, c]) => ({ j: j | 0, c: c | 0 })) : null;
     const R = A.replay({ d, seat, carry: S.carries[d], mine: S.mine[d], oppReveal: oppRv, logs });
     if (R.revealNow && mine.rv?.d !== d) pub({ rv: { d, h: S.mine[d].map(({ j, c }) => [j, c]) } });
-    if (R.closed && mine.ky?.d !== d) pub({ ky: { d, e: packKey(k) } });
+    if (!A.noDeal && R.closed && mine.ky?.d !== d) pub({ ky: { d, e: packKey(k) } });
     if (opp.ky?.d === d && S.verified[d] === undefined && list2) {
       const eo = readKey(opp.ky.e);
       S.verified[d] = !!eo && verify(list2, A.claims(logs[1 - seat], oppRv), k.e, eo);
