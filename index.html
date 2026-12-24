@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sân chơi đôi</title>
+<meta name="claude:search" content="Kho game chơi cùng bạn bè trên trình duyệt, mở đầu bằng Xúc Xắc Nói Dối: mỗi người lắc cốc xúc xắc, đoán số mặt trên cả bàn và bắt người nói dối. Tạo phòng bằng mã 4 chữ để chơi online 2 đến 6 người, hoặc chơi với máy. Giao diện đỏ sơn mài, viền vàng, xúc xắc giấy. Còn gọi là Liar's Dice, Perudo, xí ngầu nói dối.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--lac:#6b1a1e;--lac2:#4b1115;--lac3:#8a2a26;--gold:#e9b44c;--gold2:#ffd98a;--paper:#f7efe1;--pink:#3a2a22;--ink:#fbf3e6;--mute:#e6cfc0;--jade:#3fbf95}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--lac);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.big,.bid{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.05;margin:0}
+a{color:var(--gold2)}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.band{padding-inline:max(5vw,16px);max-width:1240px;margin-inline:auto}
+
+header{background:radial-gradient(120% 90% at 70% 10%,var(--lac3),var(--lac2) 70%);border-bottom:4px solid var(--gold)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:clamp(24px,4vw,56px)}
+.hero h1{font-size:clamp(38px,6vw,56px);font-weight:800;color:var(--paper)}
+.hero p{max-width:34em;color:var(--mute);margin:14px 0 0}
+#hero-art{position:relative;aspect-ratio:4/3;max-height:340px;width:100%}
+.hero-cup{position:absolute;left:8%;top:0;width:52%;transform:rotate(-16deg)}
+.hero-cup svg{width:100%;height:auto;display:block}
+.hd{position:absolute}
+.h0{left:58%;top:52%;transform:rotate(12deg) scale(1.5)}
+.h1{left:74%;top:30%;transform:rotate(-20deg) scale(1.3)}
+.h2{left:44%;top:70%;transform:rotate(-8deg) scale(1.35)}
+.h3{left:82%;top:64%;transform:rotate(28deg) scale(1.2)}
+.h4{left:66%;top:78%;transform:rotate(4deg) scale(1.1)}
+body[data-view=game] .hero{grid-template-columns:1fr;padding-block:14px}
+body[data-view=game] #hero-art,body[data-view=game] .hero p{display:none}
+body[data-view=game] .hero h1{font-size:24px}
+.hero h1 a{text-decoration:none;color:inherit}
+
+main{padding-block:28px 48px}
+.games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.game a,.game div{display:grid;gap:6px;height:100%;padding:18px;border-radius:14px;background:var(--lac2);color:var(--ink);text-decoration:none;border:2px solid transparent}
+.game:first-child{grid-column:1/-1}
+.game:first-child a{background:linear-gradient(120deg,#7d2320,#521217);border-color:var(--gold);padding:24px}
+.game:first-child b{font-size:30px}
+.game a:hover{border-color:var(--gold2)}
+.game b{font-family:"Baloo 2",sans-serif;font-size:22px;line-height:1.1;color:var(--paper)}
+.game span{color:var(--mute)}
+.game small{color:var(--gold);font-weight:600;font-size:14px}
+.soon div{opacity:.62}
+
+.gamehead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.gamehead h2{font-size:30px;color:var(--paper);flex:1}
+details{flex-basis:100%;background:var(--lac2);border-radius:12px;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;color:var(--gold2);min-height:28px}
+details ol{margin:8px 0 4px;padding-left:20px;color:var(--mute)}
+
+.btn{min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--paper);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover:not(:disabled){background:rgba(233,180,76,.14)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gold{background:var(--gold);color:#3a1408;border-color:var(--gold)}
+.btn.gold:hover:not(:disabled){background:var(--gold2)}
+.btn.red{background:#d8402f;border-color:#ff8a70;color:#fff}
+.btn.ghost{border-color:rgba(233,180,76,.45)}
+.btn.sq{width:44px;padding:0;justify-content:center;font-size:22px}
+.link{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 14px;border-radius:999px;background:var(--lac2);border:1px solid rgba(233,180,76,.4);color:var(--paper)}
+button.chip{cursor:pointer;min-height:44px;min-width:44px;justify-content:center}
+.chip.on{background:var(--gold);color:#3a1408;border-color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input,select{min-height:44px;font-size:16px;padding:8px 14px;border-radius:12px;border:2px solid rgba(233,180,76,.5);background:var(--paper);color:#2a1610}
+.code-in{width:7.5em;text-transform:uppercase;letter-spacing:.2em;font-weight:600}
+.err{color:#ffb4a2;min-height:1.5em;margin:6px 0 0}
+.note{color:var(--mute);font-size:15px}
+.warn{color:#ffcf9e}
+
+.entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.entry-main,.entry-side{background:var(--lac2);border-radius:16px;padding:20px;display:grid;gap:10px;align-content:start}
+.entry label{font-weight:600;color:var(--paper)}
+.entry h3{font-size:22px;color:var(--paper)}
+.rooms{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}
+.room{width:100%;min-height:48px;display:flex;gap:12px;align-items:center;padding:8px 14px;border-radius:12px;border:1px solid rgba(233,180,76,.45);background:var(--lac);color:var(--ink);cursor:pointer;text-align:left}
+.room b{font-size:18px;letter-spacing:.12em;color:var(--gold2)}
+.rooms .empty{color:var(--mute)}
+
+.table{display:grid;gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.seat{background:var(--lac2);border-radius:14px;padding:10px 12px;display:grid;gap:4px;border:2px solid transparent}
+.seat.me{border-color:rgba(233,180,76,.5)}
+.seat.turn{border-color:var(--gold2);box-shadow:0 0 0 4px rgba(255,217,138,.18)}
+.seat.out{opacity:.5}
+.seat b{color:var(--paper);overflow-wrap:anywhere}
+.tags{font-size:13px;color:var(--gold)}
+.st{font-size:13px;color:var(--mute)}
+.cup{display:flex;flex-wrap:wrap;gap:4px;min-height:22px}
+.felt{background:radial-gradient(110% 120% at 50% 0%,#7e2522,#53141a);border:3px solid var(--gold);border-radius:22px;padding:clamp(18px,4vw,34px);text-align:center;display:grid;gap:10px;justify-items:center}
+.felt p{margin:0}
+.big{font-size:clamp(28px,5vw,40px);font-weight:800;color:var(--paper)}
+.bid{font-size:clamp(44px,9vw,72px);font-weight:800;color:var(--gold2);display:flex;align-items:center;gap:14px}
+.small{color:var(--mute)}
+.verdict{font-size:20px;font-weight:600;color:var(--paper)}
+.win{font-family:"Baloo 2",sans-serif;font-size:30px;color:var(--gold2)}
+.log{list-style:none;padding:0;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.log li{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.22);border-radius:999px;padding:3px 10px;font-size:14px}
+.opts{display:grid;gap:10px;justify-items:center}
+.opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.opt span{color:var(--mute);margin-right:4px}
+output{min-width:2.2ch;text-align:center;font-size:22px;font-weight:800;color:var(--paper)}
+
+.hand{background:var(--lac2);border-radius:18px;padding:16px;display:grid;gap:14px;justify-items:center}
+.mine{display:grid;justify-items:center;gap:6px}
+.dice{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.shake{background:none;border:0;cursor:pointer;display:grid;justify-items:center;color:var(--paper);font:800 26px "Baloo 2",sans-serif;padding:4px;min-height:44px}
+.cupsvg{width:110px;height:auto}
+.cupsvg.big{width:150px}
+.shaking svg{animation:jig .65s ease-in-out}
+@keyframes jig{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) translateY(-6px)}40%{transform:rotate(12deg)}60%{transform:rotate(-10deg) translateY(-4px)}80%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.shaking svg{animation:none}}
+.controls{display:grid;gap:12px;justify-items:center;width:100%}
+.qty{display:flex;align-items:center;gap:10px}
+.faces{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.face{min-width:48px;min-height:48px;border-radius:12px;border:2px solid transparent;background:rgba(0,0,0,.2);cursor:pointer;display:grid;place-items:center}
+.face.on{border-color:var(--gold2);background:rgba(233,180,76,.22)}
+.face:disabled{opacity:.3;cursor:not-allowed}
+.wait{text-align:center;color:var(--mute);padding:40px}
+
+/* paper dice */
+.die{--s:46px;width:var(--s);height:var(--s);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--s)*.12);border-radius:calc(var(--s)*.2);background:linear-gradient(145deg,#fffaf0,#eadcc3);box-shadow:inset -2px -3px 0 rgba(0,0,0,.12),0 3px 0 rgba(0,0,0,.25);flex:none}
+.die i{display:block;margin:auto;width:62%;height:62%;border-radius:50%}
+.die i.p{background:#2b1a14}
+.die.f1 i.p{background:#d32f2f;width:80%;height:80%}
+.die.f4 i.p{background:#d32f2f}
+.die.sm{--s:24px}.die.xs{--s:18px}.die.lg{--s:64px}
+.die.back{background:linear-gradient(145deg,#a83a2c,#6f1d17);box-shadow:inset 0 0 0 2px rgba(233,180,76,.5),0 2px 0 rgba(0,0,0,.25)}
+.die.hit{box-shadow:0 0 0 3px var(--gold2),0 3px 0 rgba(0,0,0,.25)}
+.hd{--s:44px}
+
+footer{padding-block:20px 32px;color:var(--mute);font-size:14px;border-top:1px solid rgba(233,180,76,.25)}
+@media(max-width:700px){.hero,.entry{grid-template-columns:1fr}#hero-art{max-height:230px}.game:first-child b{font-size:26px}}
+</style>
+</head>
+<body data-view="hub">
+<header><div class="band hero">
+  <div><h1><a href="#">Sân chơi đôi</a></h1>
+  <p>Kho game chơi cùng bạn bè ngay trên trình duyệt. Mở đầu bằng Xúc Xắc Nói Dối: tạo phòng, gửi mã, cả nhóm cùng lắc cốc.</p></div>
+  <div id="hero-art" aria-hidden="true"></div>
+</div></header>
+<main class="band" id="app"><p class="wait">Đang tải…</p></main>
+<footer class="band">Chỉ chơi bằng điểm vui, không có tiền thật. Chơi online cần mở trang trên claude.ai và được chia sẻ trang.</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
