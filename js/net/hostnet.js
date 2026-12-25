@@ -38,10 +38,11 @@ export function createHostTable(room, me, R, { onChange = () => {}, now = Date.n
       if (!a || !(a.k > (N.k[p.u] || 0))) continue;
       N = { ...N, k: { ...N.k, [p.u]: a.k } };
       const pi = N.st.order.indexOf(p.u);
-      const s = pi < 0 ? null : R.act(N.st, pi, String(a.t || ''), p.u === me.u);
+      // R.anyone: late joiners play too (Lô Tô), so actions come with who sent them.
+      const s = pi < 0 && !R.anyone ? null : R.act(N.st, pi, String(a.t || ''), p.u === me.u, { u: p.u, n: p.n });
       if (s) N = { ...N, st: s };
     }
-    return N;
+    return R.tick ? { ...N, st: R.tick(N.st, t) } : N;
   }
 
   function publish(N) {

@@ -226,10 +226,11 @@ export function mountMultiOnline(el, G, R, roomP) {
       const over = st.over ? `<div class="over" role="status"><p class="win">${esc(st.over.win < 0 ? 'Hoà!' : st.names[st.over.win] + ' thắng!')}</p>
         <ol class="rank">${R.result(st).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
         ${s.host ? '<div class="row center"><button class="btn gold" data-a="@again" data-k="@again">Chơi lại</button><button class="btn ghost" data-a="@lobby" data-k="@lobby">Về phòng chờ</button></div>' : '<p class="note">Chờ chủ phòng mở ván mới.</p>'}</div>` : '';
-      const watch = me < 0 && !st.over ? '<p class="note center-text">Bạn vào giữa chừng nên đang xem. Ván sau sẽ được chơi.</p>' : '';
-      body = `${over}${watch}<section class="duo g-${G.id}">${R.view(st, { me, names: st.names, canAct, sel })}</section>`;
+      const watch = me < 0 && !st.over && !R.anyone ? '<p class="note center-text">Bạn vào giữa chừng nên đang xem. Ván sau sẽ được chơi.</p>' : '';
+      body = `${over}${watch}<section class="duo g-${G.id}">${R.view(st, { me, names: st.names, canAct, sel, u: s.me.u, host: s.host })}</section>`;
     }
     paint(el, `${bar(ctx)}${body}`);
+    if (g.ph === 'play') R.effect?.(g.st, { host: s.host });
   }
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
