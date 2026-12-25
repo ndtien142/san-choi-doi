@@ -85,7 +85,9 @@ let current = null;
 function hub() {
   current?.destroy(); current = null;
   document.body.dataset.view = 'hub';
-  app.innerHTML = `<ul class="games">${GAMES.map((g) => `<li class="game"><a href="#${g.id}"><b>${esc(g.name)}</b><span>${esc(g.line)}</span><small>${esc(g.who)}</small></a></li>`).join('')}</ul>`;
+  const pair = (g) => g.id === 'bai-cap-doi' || (g.mod && !MULTI[g.id]);
+  const list = (gs) => `<ul class="games">${gs.map((g) => `<li class="game"><a href="#${g.id}"><b>${esc(g.name)}</b><span>${esc(g.line)}</span><small>${esc(g.who)}</small></a></li>`).join('')}</ul>`;
+  app.innerHTML = `<h2 class="sec">Chơi nhóm</h2>${list(GAMES.filter((g) => !pair(g)))}<h2 class="sec">Hai người</h2>${list(GAMES.filter(pair))}`;
   scrollTo(0, 0);
 }
 
@@ -124,6 +126,15 @@ function party(g) {
   current = mode === 'online' ? mountPartyOnline(stage, g.party, roomP) : mountParty(stage, g.party);
 }
 
+// Group games bring their own modes (e.g. one phone passed around, or online) and mount().
+function group(g) {
+  let mode = ls.get(`${g.id}:mode`);
+  if (!g.modes.some(([k]) => k === mode)) mode = g.modes[0][0];
+  const stage = shell(g, g.modes.length > 1 ? modes(g.modes, mode) : '');
+  if (g.modes.length > 1) onMode(`${g.id}:mode`, mode, () => group(g));
+  current = g.mount(stage, mode, roomP);
+}
+
 function route() {
   const h = location.hash.slice(1);
   const m = /^phong-([a-z0-9]{4})$/.exec(h);
@@ -132,6 +143,7 @@ function route() {
   if (g.mod) return duo(g);
   if (g.party) return party(g);
   if (g.real) { current = mountShaker(shell(g)); return; }
+  if (g.mount) return group(g);
   current = mountLiar(shell(g), { roomP, startCode: m ? m[1] : null });
 }
 
