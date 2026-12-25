@@ -1,7 +1,7 @@
 // Lô Tô: numbers 1–90 are called one by one; a ticket has 9 rows of 5 numbers, and the
 // first player with a whole row called shouts "Kinh!". Three ways to play: one phone calls
 // the numbers (paper or phone tickets around it), each phone keeps its own ticket, or online.
-import { esc, ls, rand, paint } from '../core.js';
+import { esc, ls, rand, paint, speak } from '../core.js';
 import { mountMultiOnline } from '../net/online-ui.js';
 import { rnd32 } from '../net/hostnet.js';
 
@@ -30,15 +30,7 @@ export function ticket(seed) {
 }
 export const fullRow = (rows, has) => rows.findIndex((r) => r.every((v) => !v || has(v)));
 
-// ---- voice -------------------------------------------------------------
-function say(n) {
-  try {
-    const v = speechSynthesis.getVoices().find((x) => /^vi/i.test(x.lang));
-    const u = new SpeechSynthesisUtterance(`Số ${n}`);
-    u.lang = 'vi-VN'; if (v) u.voice = v; u.rate = 0.95;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch {}
-}
+const say = (n) => speak(`Số ${n}`);
 const pickLeft = (called) => { const left = []; for (let i = 1; i <= 90; i++) if (!called.includes(i)) left.push(i); return left.length ? left[rnd32() % left.length] : 0; };
 
 const board = (called) => `<div class="lt-board" aria-label="Bảng số đã gọi">${Array.from({ length: 90 }, (_, i) => `<span class="${called.includes(i + 1) ? 'on' : ''}${called.at(-1) === i + 1 ? ' last' : ''}">${i + 1}</span>`).join('')}</div>`;

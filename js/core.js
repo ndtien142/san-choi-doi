@@ -53,3 +53,13 @@ export function card(c, { cls = '', a = '', on = false } = {}) {
     : `<span class="card${red} ${cls}" role="img" aria-label="${cardName(c)}">${inner}</span>`;
 }
 export const cardBack = (cls = '') => `<span class="card back ${cls}" aria-hidden="true"></span>`;
+
+// Read Vietnamese text aloud with the browser voice, if it has one.
+export function speak(text) {
+  try {
+    const v = speechSynthesis.getVoices().find((x) => /^vi/i.test(x.lang));
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'vi-VN'; if (v) u.voice = v; u.rate = 0.95;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
