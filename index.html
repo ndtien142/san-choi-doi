@@ -52,7 +52,8 @@ main{padding-block:28px 48px}
 .soon div{opacity:.62}
 
 .gamehead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
-.gamehead h2{font-size:30px;color:var(--paper);flex:1}
+.gamehead h2{font-size:30px;color:var(--paper);flex:1 1 auto;min-width:min(100%,180px)}
+.gamehead .modes{flex-basis:100%}
 details{flex-basis:100%;background:var(--lac2);border-radius:12px;padding:10px 16px}
 summary{cursor:pointer;font-weight:600;color:var(--gold2);min-height:28px}
 details ol{margin:8px 0 4px;padding-left:20px;color:var(--mute)}
@@ -303,6 +304,22 @@ button.lt-cell{cursor:pointer}
 .lt-cell.on{background:#d32f2f;color:#fff;border-color:#a82020}
 .lt-kbtn{min-width:160px;font-size:24px}
 .lt-kinh .win{font-size:48px}
+
+/* Đố Vui */
+.quiz{display:grid;gap:12px;max-width:620px;margin-inline:auto}
+.q-meta{margin:0;color:var(--gold2);font-weight:600;text-align:center}
+.q-text{margin:0;font:800 clamp(22px,5.5vw,30px)/1.25 "Baloo 2",sans-serif;color:var(--paper);text-align:center}
+.q-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.q-opt{display:flex;align-items:center;gap:10px;min-height:72px;padding:10px 14px;border-radius:14px;border:0;color:#fff;font:600 17px/1.25 "Be Vietnam Pro",sans-serif;text-align:left}
+.q-opt b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25);font-family:"Baloo 2",sans-serif}
+button.q-opt{cursor:pointer}button.q-opt:disabled{cursor:default}
+.q-opt.qa{background:#c0392b}.q-opt.qb{background:#2e6fb7}.q-opt.qc{background:#c9861a}.q-opt.qd{background:#2e8b57}
+.q-opt.dim{opacity:.35}.q-opt.picked{box-shadow:0 0 0 4px var(--paper)}
+.q-opt.right{box-shadow:0 0 0 4px var(--gold2);opacity:1}.q-opt.wrong{box-shadow:0 0 0 4px #000;opacity:.7}
+.q-timer{height:8px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden}
+.q-timer i{display:block;height:100%;background:var(--gold);transform-origin:left;animation:qtime linear forwards}
+@keyframes qtime{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(max-width:420px){.q-opts{grid-template-columns:1fr}.q-opt{min-height:58px}}
 </style>
 </head>
 <body data-view="hub">

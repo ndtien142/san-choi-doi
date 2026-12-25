@@ -2,6 +2,7 @@
 import { mountLiar, cupSvg } from './liar/ui.js';
 import { mountShaker } from './liar/shaker.js';
 import { loto } from './group/loto.js';
+import { quiz } from './group/quiz.js';
 import { mountDuo } from './duo.js';
 import { mountParty } from './party/ui.js';
 import { mountDuoOnline, mountPartyOnline, mountMultiOnline } from './net/online-ui.js';
@@ -27,6 +28,7 @@ const LIAR_RULES = [
 
 const GAMES = [
   loto,
+  quiz,
   { id: 'xuc-xac-noi-doi', name: 'Xúc Xắc Nói Dối', line: 'Lắc cốc, úp xuống, đoán cả bàn có bao nhiêu mặt. Tố cao hay bắt nói dối?', who: '2–6 người · online theo phòng · có máy', rules: LIAR_RULES },
   { id: 'non-lac', real: true, name: 'Nón Lắc', line: 'Chơi Xúc Xắc Nói Dối ngoài đời: mỗi người một máy làm nón lắc, úp xuống rồi hé xem.', who: '2–8 người ngồi cùng bàn · mỗi người một máy · không cần mạng', rules: [
     'Mỗi người mở Nón Lắc trên máy mình, chọn số xúc xắc (thường là 5).',
